@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#020408">
+    <meta name="description" content="ECHOLOCATION: BLIND RUNNER - Acoustic Sonar Stealth Survival Game presented by GamerKie.">
+    <title>ECHOLOCATION: BLIND RUNNER | Gamerkie Present</title>
+
+    <!-- Google Fonts: Orbitron & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-void: #020408;
+            --sonar-primary: #00f5d4;
+            --sonar-secondary: #00bbf9;
+            --danger-crimson: #ff2a5f;
+            --amber-gold: #ffb703;
+            --panel-bg: rgba(6, 12, 22, 0.92);
+            --panel-border: rgba(0, 245, 212, 0.25);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        [data-sonar="crimson"] {
+            --sonar-primary: #ff3b6b;
+            --sonar-secondary: #ff9e00;
+            --panel-border: rgba(255, 59, 107, 0.3);
+        }
+
+        [data-sonar="gold"] {
+            --sonar-primary: #ffd166;
+            --sonar-secondary: #06d6a0;
+            --panel-border: rgba(255, 209, 102, 0.32);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none;
+        }
+
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 1;
+            cursor: crosshair;
+        }
+
+        /* Top Minimalist Acoustic HUD */
+        #hud-top {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .hud-pill {
+            background: rgba(5, 10, 18, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--panel-border);
+            border-radius: 999px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+        }
+
+        .hud-item span.lbl {
+            display: block;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+        }
+
+        .hud-item strong {
+            color: var(--sonar-primary);
+            font-size: 0.95rem;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(5, 10, 18, 0.85);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.12s ease, border-color 0.2s ease;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* Bottom Tactical Sonar Controls (Mobile & Desktop Friendly) */
+        #hud-bottom {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .tactical-actions {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+            margin-left: auto;
+        }
+
+        .action-pad {
+            background: rgba(6, 14, 24, 0.9);
+            border: 1.5px solid var(--panel-border);
+            border-radius: 18px;
+            padding: 10px 14px;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            cursor: pointer;
+            min-width: 78px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+            transition: transform 0.1s ease, border-color 0.2s ease;
+        }
+
+        .action-pad:active {
+            transform: scale(0.94);
+        }
+
+        .action-pad.flare {
+            border-color: rgba(255, 183, 3, 0.45);
+        }
+
+        .action-pad.flare strong {
+            color: var(--amber-gold);
+        }
+
+        .action-pad strong {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: var(--sonar-primary);
+            letter-spacing: 0.05em;
+        }
+
+        .action-pad span {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        /* Toast Hint */
+        #toast-msg {
+            position: fixed;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(6, 14, 24, 0.94);
+            border: 1px solid var(--panel-border);
+            color: var(--sonar-primary);
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            z-index: 14;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            white-space: nowrap;
+        }
+
+        #toast-msg.show {
+            opacity: 1;
+        }
+
+        /* Modal Overlays */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: radial-gradient(circle at center, rgba(4, 12, 22, 0.84) 0%, rgba(2, 4, 8, 0.96) 100%);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 24px;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+        }
+
+        .brand-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            background: rgba(0, 245, 212, 0.12);
+            border: 1px solid rgba(0, 245, 212, 0.35);
+            color: var(--sonar-primary);
+            margin-bottom: 10px;
+        }
+
+        .title-main {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.55rem, 5.5vw, 2.15rem);
+            font-weight: 900;
+            line-height: 1.1;
+            letter-spacing: 0.04em;
+            margin-bottom: 4px;
+            text-shadow: 0 0 22px rgba(0, 245, 212, 0.35);
+        }
+
+        .title-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 10px;
+        }
+
+        .stat-box span {
+            display: block;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 3px;
+        }
+
+        .stat-box strong {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: var(--sonar-primary);
+        }
+
+        /* Sonar Frequency / Color Selector */
+        .selector-label {
+            display: block;
+            text-align: left;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .pill-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .sonar-pill {
+            padding: 9px 6px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .sonar-pill.active {
+            border-color: var(--sonar-primary);
+            background: rgba(0, 245, 212, 0.15);
+            color: var(--sonar-primary);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--sonar-primary), var(--sonar-secondary));
+            color: #020617;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.96rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0, 245, 212, 0.3);
+            margin-bottom: 10px;
+            transition: transform 0.12s ease;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .btn-reward {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 183, 3, 0.5);
+            border-radius: 14px;
+            background: rgba(255, 183, 3, 0.14);
+            color: var(--amber-gold);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-reward:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-ghost {
+            width: 100%;
+            padding: 11px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            background: transparent;
+            color: var(--text-main);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Policy-Friendly Google AdSense Container (Strictly Outside Active Play) */
+        .adsense-wrap {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .ad-label {
+            display: block;
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .adsense-slot {
+            width: 100%;
+            min-height: 54px;
+            max-height: 90px;
+            border: 1px dashed rgba(255, 255, 255, 0.18);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 99px;
+            overflow: hidden;
+            margin: 14px 0;
+        }
+
+        #reward-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--amber-gold);
+            transition: width 0.08s linear;
+        }
+
+        @media (max-width: 480px) {
+            .hud-pill { padding: 5px 10px; gap: 8px; font-size: 0.74rem; }
+            .icon-btn { width: 34px; height: 34px; }
+            .action-pad { min-width: 68px; padding: 8px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fullscreen Pitch-Black Acoustic Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Contextual Hint Toast -->
+    <div id="toast-msg">Tap anywhere to move & emit footsteps · Use PULSE to scan</div>
+
+    <!-- Top Minimalist HUD -->
+    <header id="hud-top">
+        <div class="hud-group">
+            <div class="hud-pill">
+                <div class="hud-item">
+                    <span class="lbl">Sector</span>
+                    <strong id="hud-sector">01</strong>
+                </div>
+                <span style="opacity:0.25;">|</span>
+                <div class="hud-item">
+                    <span class="lbl">Keys</span>
+                    <strong id="hud-keys">0 / 2</strong>
+                </div>
+                <span style="opacity:0.25;">|</span>
+                <div class="hud-item">
+                    <span class="lbl">Score</span>
+                    <strong id="hud-score">0</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-group">
+            <!-- Audio Toggle -->
+            <button id="btn-mute" class="icon-btn" title="Mute / Unmute" aria-label="Mute">
+                <svg id="icon-snd-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="icon-snd-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff2a5f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+            </button>
+
+            <!-- Fullscreen Toggle -->
+            <button id="btn-fullscreen" class="icon-btn" title="Fullscreen" aria-label="Fullscreen">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+                </svg>
+            </button>
+
+            <!-- Pause Toggle -->
+            <button id="btn-pause" class="icon-btn hidden" title="Pause" aria-label="Pause">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Bottom Tactical Sonar Controls -->
+    <footer id="hud-bottom" class="hidden">
+        <div class="tactical-actions">
+            <!-- Acoustic Decoy Flare Button -->
+            <button id="btn-flare" class="action-pad flare" title="Throw Acoustic Decoy Flare (Lures Sound-Hunters away)">
+                <strong id="flare-label">FLARE (2)</strong>
+                <span>Lure Hunters [F]</span>
+            </button>
+
+            <!-- Deep Sonar Pulse Button -->
+            <button id="btn-pulse" class="action-pad" title="Emit Deep Sonar Wave (Reveals wide area, alerts nearby Hunters)">
+                <strong id="pulse-label">SONAR PULSE</strong>
+                <span>Wide Scan [Space]</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- START / TITLE SCREEN -->
+    <section id="menu-overlay" class="overlay">
+        <div class="card">
+            <div class="brand-badge">GAMERKIE PRESENT</div>
+            <h1 class="title-main">ECHOLOCATION</h1>
+            <div class="title-sub">BLIND RUNNER</div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span>Best Score</span>
+                    <strong id="menu-best-score">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Deepest Sector</span>
+                    <strong id="menu-best-sector">01</strong>
+                </div>
+            </div>
+
+            <span class="selector-label">Acoustic Wave Spectrum</span>
+            <div class="pill-row" id="spectrum-selector">
+                <button class="sonar-pill active" data-sonar="cyan">Abyss Cyan</button>
+                <button class="sonar-pill" data-sonar="crimson">Infrared</button>
+                <button class="sonar-pill" data-sonar="gold" id="btn-sonar-gold">Solar Gold 🔒</button>
+            </div>
+
+            <button id="btn-start" class="btn-primary">ENTER THE DARK</button>
+
+            <p style="font-size:0.75rem; color:var(--text-muted); line-height:1.5;">
+                <strong>🎧 Headphones Recommended:</strong> The world is pitch black. Touch/drag or use WASD/Arrows to sneak. Footsteps emit faint ripples; <strong>SONAR PULSE</strong> reveals walls &amp; keys—but attracts blind <strong>Sound-Hunters</strong>!
+            </p>
+
+            <!-- Google AdSense Slot (Menu Screen Only) -->
+            <div class="adsense-wrap">
+                <span class="ad-label">Advertisement · GamerKie Network</span>
+                <div id="gamerkie-adsense-menu" class="adsense-slot">
+                    <span>GamerKie Responsive Banner Slot (320×50 / 728×90)</span>
+                </div>
+            </div>
+
+            <div style="margin-top:10px; font-size:0.7rem; color:var(--text-muted);">
+                Presented by <a href="https://gamerkie.com" target="_blank" rel="noopener" style="color:var(--sonar-primary); font-weight:700; text-decoration:none;">GamerKie.com</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAUSE OVERLAY -->
+    <section id="pause-overlay" class="overlay hidden">
+        <div class="card">
+            <div class="brand-badge">SIMULATION PAUSED</div>
+            <h2 class="title-main" style="font-size:1.65rem; margin-bottom:16px;">HOLD BREATH</h2>
+
+            <button id="btn-resume" class="btn-primary">RESUME RUN</button>
+            <button id="btn-restart-pause" class="btn-ghost" style="margin-bottom:10px;">RESTART SECTOR 01</button>
+            <button id="btn-menu-pause" class="btn-ghost">MAIN MENU</button>
+
+            <div class="adsense-wrap">
+                <span class="ad-label">Sponsored · GamerKie</span>
+                <div id="gamerkie-adsense-pause" class="adsense-slot">
+                    <span>GamerKie Pause Banner Slot</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GAME OVER OVERLAY -->
+    <section id="gameover-overlay" class="overlay hidden">
+        <div class="card">
+            <div class="brand-badge" style="color:#ff2a5f; border-color:rgba(255,42,95,0.4); background:rgba(255,42,95,0.12);">DETECTED IN THE DARK</div>
+            <h2 class="title-main" style="font-size:1.7rem; margin-bottom:14px;">SIGNAL LOST</h2>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span>Final Score</span>
+                    <strong id="go-score">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Best Score</span>
+                    <strong id="go-best">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Sector Reached</span>
+                    <strong id="go-sector">01</strong>
+                </div>
+                <div class="stat-box">
+                    <span>Keys Extracted</span>
+                    <strong id="go-keys">0</strong>
+                </div>
+            </div>
+
+            <!-- Rewarded Ad Revive Hook (Once per run) -->
+            <button id="btn-reward-revive" class="btn-reward">
+                <span>🎬</span>
+                <span>CLOAK REVIVE + 2 FLARES (AD)</span>
+            </button>
+
+            <button id="btn-retry" class="btn-primary">PLAY AGAIN</button>
+            <button id="btn-go-menu" class="btn-ghost">MAIN MENU</button>
+
+            <div class="adsense-wrap">
+                <span class="ad-label">Advertisement · GamerKie</span>
+                <div id="gamerkie-adsense-gameover" class="adsense-slot">
+                    <span>GamerKie End-of-Run Ad Slot</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- REWARDED SPONSOR OVERLAY -->
+    <section id="reward-overlay" class="overlay hidden" style="z-index:50;">
+        <div class="card">
+            <div class="brand-badge" style="color:var(--amber-gold); border-color:rgba(255,183,3,0.4); background:rgba(255,183,3,0.14);">GAMERKIE REWARD</div>
+            <h3 class="title-main" style="font-size:1.3rem; margin-bottom:6px;" id="reward-title">ACTIVATING SONAR CLOAK</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted);" id="reward-desc">
+                Thank you for supporting GamerKie! Preparing your reward...
+            </p>
+            <div class="progress-track">
+                <div id="reward-bar"></div>
+            </div>
+            <div id="reward-timer" style="font-family:'Orbitron',sans-serif; font-weight:700; color:var(--amber-gold);">3s</div>
+        </div>
+    </section>
+
+    <script>
+    /**
+     * ============================================================================
+     * ECHOLOCATION: BLIND RUNNER
+     * Presented by GamerKie (gamerkie.com)
+     * Complete Single-File Acoustic Stealth Survival Engine & Spatial Web Audio
+     * ============================================================================
+     */
+
+    (function () {
+        'use strict';
+
+        // ------------------------------------------------------------------------
+        // 1. PERSISTENCE & COLOR PALETTES
+        // ------------------------------------------------------------------------
+        const SAVE_KEY = 'gamerkie_echolocation_save_v1';
+        const defaultSave = {
+            bestScore: 0,
+            bestSector: 1,
+            goldUnlocked: false,
+            spectrum: 'cyan',
+            muted: false
+        };
+
+        let saveData = { ...defaultSave };
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (raw) saveData = { ...defaultSave, ...JSON.parse(raw) };
+        } catch (e) {}
+
+        function persistSave() {
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+            } catch (e) {}
+        }
+
+        const SPECTRUMS = {
+            cyan:    { primary: '#00f5d4', secondary: '#00bbf9', rgb: '0, 245, 212' },
+            crimson: { primary: '#ff3b6b', secondary: '#ff9e00', rgb: '255, 59, 107' },
+            gold:    { primary: '#ffd166', secondary: '#06d6a0', rgb: '255, 209, 102' }
+        };
+
+        document.documentElement.setAttribute('data-sonar', saveData.spectrum);
+
+        // ------------------------------------------------------------------------
+        // 2. PROCEDURAL SPATIAL WEB AUDIO ENGINE
+        // ------------------------------------------------------------------------
+        class AcousticAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = saveData.muted;
+                this.heartbeatTimer = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            setMuted(m) {
+                this.muted = m;
+                saveData.muted = m;
+                persistSave();
+            }
+
+            playSonarPing(power = 1) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                const startFreq = power > 0.7 ? 980 : 540;
+                osc.frequency.setValueAtTime(startFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(startFreq * 0.42, now + 0.45 * power + 0.12);
+
+                const vol = power > 0.7 ? 0.16 : 0.045;
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.5 * power + 0.15);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.7);
+            }
+
+            playFootstep() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(140 + Math.random() * 25, now);
+                osc.frequency.exponentialRampToValueAtTime(55, now + 0.07);
+
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            }
+
+            playKeyPickup() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const notes = [587.33, 880, 1174.66];
+                notes.forEach((freq, i) => {
+                    const now = this.ctx.currentTime + i * 0.07;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                });
+            }
+
+            playPortalUnlock() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const notes = [392.00, 493.88, 587.33, 783.99];
+                notes.forEach((freq, i) => {
+                    const now = this.ctx.currentTime + i * 0.09;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.36);
+                });
+            }
+
+            playHunterScreech(pan = 0) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(92, now + 0.38);
+
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+                if (this.ctx.createStereoPanner) {
+                    const panner = this.ctx.createStereoPanner();
+                    panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+                    osc.connect(gain);
+                    gain.connect(panner);
+                    panner.connect(this.ctx.destination);
+                } else {
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                }
+
+                osc.start(now);
+                osc.stop(now + 0.42);
+            }
+
+            playHeartbeat(intensity = 0.5) {
+                if (this.muted || intensity <= 0.05) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                [0, 0.16].forEach((offset, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(idx === 0 ? 68 : 54, now + offset);
+                    osc.frequency.exponentialRampToValueAtTime(32, now + offset + 0.12);
+
+                    gain.gain.setValueAtTime(0.08 * intensity, now + offset);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + offset);
+                    osc.stop(now + offset + 0.15);
+                });
+            }
+        }
+
+        const audio = new AcousticAudio();
+
+        // ------------------------------------------------------------------------
+        // 3. CANVAS SETUP & RESPONSIVE ARENA GEOMETRY
+        // ------------------------------------------------------------------------
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        let viewW = window.innerWidth;
+        let viewH = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        function resizeCanvas() {
+            viewW = window.innerWidth;
+            viewH = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = viewW * dpr;
+            canvas.height = viewH * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // ------------------------------------------------------------------------
+        // 4. GAME STATE & ENTITIES
+        // ------------------------------------------------------------------------
+        const state = {
+            status: 'MENU', // MENU, PLAYING, PAUSED, GAMEOVER
+            sector: 1,
+            score: 0,
+            totalKeysCollected: 0,
+            revivedThisRun: false,
+
+            player: {
+                x: 0,
+                y: 0,
+                radius: 11,
+                speed: 175,
+                stepDistAccum: 0,
+                cloakTimer: 0,
+                targetX: null,
+                targetY: null
+            },
+
+            walls: [],      // { x, y, w, h, litTimer, maxLit }
+            keys: [],       // { x, y, collected, litTimer }
+            portal: { x: 0, y: 0, radius: 22, unlocked: false, litTimer: 0 },
+            hunters: [],    // { x, y, vx, vy, state: 'PATROL'|'ALERT', targetX, targetY, alertTimer, litTimer, patrolAngle }
+            ripples: [],    // { x, y, radius, maxRadius, speed, alpha, colorRgb, isDanger }
+            flares: [],     // { x, y, life, pulseTimer }
+
+            flaresRemaining: 2,
+            pulseCooldown: 0,
+            pulseMaxCooldown: 2.2,
+            heartbeatAccum: 0,
+            screenShake: 0,
+            keysInput: {}
+        };
+
+        // ------------------------------------------------------------------------
+        // 5. PROCEDURAL DARK LABYRINTH GENERATOR
+        // ------------------------------------------------------------------------
+        function circleRectIntersect(cx, cy, cr, rx, ry, rw, rh) {
+            const closestX = Math.max(rx, Math.min(cx, rx + rw));
+            const closestY = Math.max(ry, Math.min(cy, ry + rh));
+            const dx = cx - closestX;
+            const dy = cy - closestY;
+            return (dx * dx + dy * dy) < (cr * cr);
+        }
+
+        function isSpotClear(x, y, margin = 28) {
+            if (x < margin + 18 || x > viewW - margin - 18 || y < margin + 56 || y > viewH - margin - 72) {
+                return false;
+            }
+            for (const w of state.walls) {
+                if (circleRectIntersect(x, y, margin, w.x, w.y, w.w, w.h)) return false;
+            }
+            return true;
+        }
+
+        function buildSector(sectorNum) {
+            state.walls = [];
+            state.keys = [];
+            state.hunters = [];
+            state.ripples = [];
+            state.flares = [];
+
+            const padX = 16;
+            const topSafe = 58;
+            const botSafe = 78;
+            const arenaW = viewW - padX * 2;
+            const arenaH = viewH - topSafe - botSafe;
+
+            // Outer boundary walls
+            const t = 14;
+            state.walls.push(
+                { x: padX, y: topSafe, w: arenaW, h: t, litTimer: 0, maxLit: 2.2 },
+                { x: padX, y: topSafe + arenaH - t, w: arenaW, h: t, litTimer: 0, maxLit: 2.2 },
+                { x: padX, y: topSafe, w: t, h: arenaH, litTimer: 0, maxLit: 2.2 },
+                { x: padX + arenaW - t, y: topSafe, w: t, h: arenaH, litTimer: 0, maxLit: 2.2 }
+            );
+
+            // Spawn player safely near bottom-left / left-center
+            state.player.x = padX + 54;
+            state.player.y = topSafe + arenaH * 0.5;
+            state.player.targetX = null;
+            state.player.targetY = null;
+            state.player.cloakTimer = 1.5;
+
+            // Procedural interior acoustic cover walls
+            const wallCount = Math.min(14, 6 + sectorNum);
+            for (let i = 0; i < wallCount; i++) {
+                const horizontal = Math.random() > 0.45;
+                const w = horizontal ? (75 + Math.random() * 95) : 16;
+                const h = horizontal ? 16 : (75 + Math.random() * 95);
+                const wx = padX + 45 + Math.random() * Math.max(40, arenaW - w - 90);
+                const wy = topSafe + 45 + Math.random() * Math.max(40, arenaH - h - 90);
+
+                // Keep player spawn zone unobstructed
+                if (!circleRectIntersect(state.player.x, state.player.y, 65, wx, wy, w, h)) {
+                    state.walls.push({ x: wx, y: wy, w, h, litTimer: 0, maxLit: 2.4 });
+                }
+            }
+
+            // Place Exit Portal on far right side
+            let portalPlaced = false;
+            for (let attempt = 0; attempt < 50; attempt++) {
+                const px = padX + arenaW - 56 - Math.random() * 60;
+                const py = topSafe + 55 + Math.random() * Math.max(40, arenaH - 110);
+                if (isSpotClear(px, py, 24)) {
+                    state.portal = { x: px, y: py, radius: 20, unlocked: false, litTimer: 2.5 };
+                    portalPlaced = true;
+                    break;
+                }
+            }
+            if (!portalPlaced) {
+                state.portal = { x: padX + arenaW - 52, y: topSafe + arenaH * 0.5, radius: 20, unlocked: false, litTimer: 2.5 };
+            }
+
+            // Place Acoustic Keys (2 keys in Sector 1, up to 4 in deeper sectors)
+            const keyTargetCount = Math.min(4, 2 + Math.floor((sectorNum - 1) / 2));
+            for (let k = 0; k < keyTargetCount; k++) {
+                for (let attempt = 0; attempt < 60; attempt++) {
+                    const kx = padX + 95 + Math.random() * Math.max(60, arenaW - 170);
+                    const ky = topSafe + 45 + Math.random() * Math.max(60, arenaH - 90);
+                    const farFromPlayer = Math.hypot(kx - state.player.x, ky - state.player.y) > 110;
+                    const farFromPortal = Math.hypot(kx - state.portal.x, ky - state.portal.y) > 70;
+                    if (farFromPlayer && farFromPortal && isSpotClear(kx, ky, 22)) {
+                        state.keys.push({ x: kx, y: ky, collected: false, litTimer: 2.2 });
+                        break;
+                    }
+                }
+            }
+
+            // Spawn Blind Sound-Hunter Stalkers
+            const hunterCount = Math.min(6, 2 + Math.floor(sectorNum * 0.75));
+            for (let h = 0; h < hunterCount; h++) {
+                for (let attempt = 0; attempt < 60; attempt++) {
+                    const hx = padX + 150 + Math.random() * Math.max(60, arenaW - 200);
+                    const hy = topSafe + 50 + Math.random() * Math.max(60, arenaH - 100);
+                    if (Math.hypot(hx - state.player.x, hy - state.player.y) > 165 && isSpotClear(hx, hy, 22)) {
+                        state.hunters.push({
+                            x: hx,
+                            y: hy,
+                            vx: 0,
+                            vy: 0,
+                            state: 'PATROL',
+                            targetX: hx,
+                            targetY: hy,
+                            alertTimer: 0,
+                            litTimer: 0,
+                            patrolAngle: Math.random() * Math.PI * 2
+                        });
+                        break;
+                    }
+                }
+            }
+
+            // Initial orientation pulse so player sees their immediate surroundings
+            emitSoundWave(state.player.x, state.player.y, 260, 0.85, false);
+            updateHUD();
+        }
+
+        // ------------------------------------------------------------------------
+        // 6. ACOUSTIC SONAR WAVE & SOUND-HUNTER AI
+        // ------------------------------------------------------------------------
+        function emitSoundWave(x, y, maxRadius, power = 1.0, alertsHunters = true, customRgb = null) {
+            const spec = SPECTRUMS[saveData.spectrum];
+            state.ripples.push({
+                x,
+                y,
+                radius: 8,
+                maxRadius,
+                speed: 240 + power * 180,
+                alpha: 0.95,
+                colorRgb: customRgb || spec.rgb,
+                isDanger: false
+            });
+
+            if (alertsHunters && state.player.cloakTimer <= 0) {
+                const hearingRange = maxRadius * 1.18;
+                let anyAlerted = false;
+                for (const hunter of state.hunters) {
+                    const dist = Math.hypot(hunter.x - x, hunter.y - y);
+                    if (dist <= hearingRange) {
+                        hunter.state = 'ALERT';
+                        hunter.targetX = x;
+                        hunter.targetY = y;
+                        hunter.alertTimer = 4.2;
+                        anyAlerted = true;
+                    }
+                }
+                if (anyAlerted) {
+                    const pan = ((x / viewW) * 2) - 1;
+                    audio.playHunterScreech(pan);
+                }
+            }
+        }
+
+        function triggerDeepSonarPulse() {
+            if (state.status !== 'PLAYING' || state.pulseCooldown > 0) return;
+            state.pulseCooldown = state.pulseMaxCooldown;
+            const scanRadius = Math.min(viewW, viewH) * 0.56;
+            emitSoundWave(state.player.x, state.player.y, scanRadius, 1.0, true);
+            audio.playSonarPing(1.0);
+        }
+
+        function throwAcousticFlare() {
+            if (state.status !== 'PLAYING' || state.flaresRemaining <= 0) return;
+            state.flaresRemaining--;
+
+            // Toss flare slightly toward movement direction or forward
+            let fx = state.player.x + 65;
+            let fy = state.player.y;
+            if (state.player.targetX !== null) {
+                const ang = Math.atan2(state.player.targetY - state.player.y, state.player.targetX - state.player.x);
+                fx = state.player.x + Math.cos(ang) * 95;
+                fy = state.player.y + Math.sin(ang) * 95;
+            }
+            fx = Math.max(40, Math.min(viewW - 40, fx));
+            fy = Math.max(80, Math.min(viewH - 100, fy));
+
+            state.flares.push({
+                x: fx,
+                y: fy,
+                life: 5.5,
+                pulseTimer: 0
+            });
+
+            audio.playSonarPing(0.8);
+            showToast('Acoustic Decoy Flare deployed! Hunters distracted.');
+            updateHUD();
+        }
+
+        // ------------------------------------------------------------------------
+        // 7. INPUT HANDLING (TOUCH / POINTER & KEYBOARD)
+        // ------------------------------------------------------------------------
+        let pointerDown = false;
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (state.status !== 'PLAYING') return;
+            audio.init();
+            pointerDown = true;
+            state.player.targetX = e.clientX;
+            state.player.targetY = e.clientY;
+
+            // Gentle tap sonar ripple
+            emitSoundWave(state.player.x, state.player.y, 135, 0.45, true);
+            audio.playSonarPing(0.45);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!pointerDown || state.status !== 'PLAYING') return;
+            state.player.targetX = e.clientX;
+            state.player.targetY = e.clientY;
+        });
+
+        window.addEventListener('pointerup', () => {
+            pointerDown = false;
+        });
+
+        window.addEventListener('keydown', (e) => {
+            state.keysInput[e.code] = true;
+            if (state.status === 'PLAYING') {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    triggerDeepSonarPulse();
+                } else if (e.code === 'KeyF' || e.code === 'ShiftLeft') {
+                    e.preventDefault();
+                    throwAcousticFlare();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keysInput[e.code] = false;
+        });
+
+        document.getElementById('btn-pulse').addEventListener('click', (e) => {
+            e.stopPropagation();
+            triggerDeepSonarPulse();
+        });
+
+        document.getElementById('btn-flare').addEventListener('click', (e) => {
+            e.stopPropagation();
+            throwAcousticFlare();
+        });
+
+        // ------------------------------------------------------------------------
+        // 8. SIMULATION UPDATE LOOP
+        // ------------------------------------------------------------------------
+        function moveWithWallSliding(entity, dx, dy) {
+            // Try X movement
+            entity.x += dx;
+            for (const w of state.walls) {
+                if (circleRectIntersect(entity.x, entity.y, entity.radius, w.x, w.y, w.w, w.h)) {
+                    entity.x -= dx;
+                    break;
+                }
+            }
+            // Try Y movement
+            entity.y += dy;
+            for (const w of state.walls) {
+                if (circleRectIntersect(entity.x, entity.y, entity.radius, w.x, w.y, w.w, w.h)) {
+                    entity.y -= dy;
+                    break;
+                }
+            }
+        }
+
+        function updateSimulation(dt) {
+            if (state.pulseCooldown > 0) {
+                state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
+            }
+            if (state.player.cloakTimer > 0) {
+                state.player.cloakTimer = Math.max(0, state.player.cloakTimer - dt);
+            }
+            if (state.screenShake > 0) {
+                state.screenShake = Math.max(0, state.screenShake - dt * 25);
+            }
+
+            // 1. Player Movement (Keyboard or Touch Target)
+            let vx = 0;
+            let vy = 0;
+            if (state.keysInput['ArrowUp'] || state.keysInput['KeyW']) vy -= 1;
+            if (state.keysInput['ArrowDown'] || state.keysInput['KeyS']) vy += 1;
+            if (state.keysInput['ArrowLeft'] || state.keysInput['KeyA']) vx -= 1;
+            if (state.keysInput['ArrowRight'] || state.keysInput['KeyD']) vx += 1;
+
+            if (vx !== 0 || vy !== 0) {
+                state.player.targetX = null;
+                state.player.targetY = null;
+                const len = Math.hypot(vx, vy);
+                vx = (vx / len) * state.player.speed;
+                vy = (vy / len) * state.player.speed;
+            } else if (state.player.targetX !== null && state.player.targetY !== null) {
+                const dx = state.player.targetX - state.player.x;
+                const dy = state.player.targetY - state.player.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 6) {
+                    vx = (dx / dist) * state.player.speed;
+                    vy = (dy / dist) * state.player.speed;
+                } else {
+                    state.player.targetX = null;
+                    state.player.targetY = null;
+                }
+            }
+
+            if (vx !== 0 || vy !== 0) {
+                const stepX = vx * dt;
+                const stepY = vy * dt;
+                moveWithWallSliding(state.player, stepX, stepY);
+
+                state.player.stepDistAccum += Math.hypot(stepX, stepY);
+                if (state.player.stepDistAccum >= 46) {
+                    state.player.stepDistAccum = 0;
+                    audio.playFootstep();
+                    // Soft footstep ripple (small radius so stealth stays viable!)
+                    emitSoundWave(state.player.x, state.player.y, 92, 0.3, true);
+                }
+            }
+
+            // 2. Acoustic Decoy Flares
+            for (let i = state.flares.length - 1; i >= 0; i--) {
+                const fl = state.flares[i];
+                fl.life -= dt;
+                fl.pulseTimer -= dt;
+                if (fl.pulseTimer <= 0) {
+                    fl.pulseTimer = 0.85;
+                    // Emit amber sound waves that pull Sound-Hunters toward the flare!
+                    state.ripples.push({
+                        x: fl.x,
+                        y: fl.y,
+                        radius: 6,
+                        maxRadius: 280,
+                        speed: 310,
+                        alpha: 0.9,
+                        colorRgb: '255, 183, 3',
+                        isDanger: false
+                    });
+                    for (const h of state.hunters) {
+                        if (Math.hypot(h.x - fl.x, h.y - fl.y) < 340) {
+                            h.state = 'ALERT';
+                            h.targetX = fl.x;
+                            h.targetY = fl.y;
+                            h.alertTimer = 2.5;
+                        }
+                    }
+                }
+                if (fl.life <= 0) {
+                    state.flares.splice(i, 1);
+                }
+            }
+
+            // 3. Expand Sonar Ripples & Illuminate Intersecting Objects
+            for (let i = state.ripples.length - 1; i >= 0; i--) {
+                const rp = state.ripples[i];
+                rp.radius += rp.speed * dt;
+                rp.alpha = Math.max(0, 1 - rp.radius / rp.maxRadius);
+
+                // Illuminate walls touched by wavefront
+                for (const w of state.walls) {
+                    if (circleRectIntersect(rp.x, rp.y, rp.radius, w.x, w.y, w.w, w.h)) {
+                        w.litTimer = Math.max(w.litTimer, 1.45 * rp.alpha);
+                    }
+                }
+
+                // Illuminate keys touched by wavefront
+                for (const k of state.keys) {
+                    if (!k.collected) {
+                        const d = Math.hypot(k.x - rp.x, k.y - rp.y);
+                        if (Math.abs(d - rp.radius) < 24) {
+                            k.litTimer = Math.max(k.litTimer, 1.8);
+                        }
+                    }
+                }
+
+                // Illuminate Exit Portal
+                const dp = Math.hypot(state.portal.x - rp.x, state.portal.y - rp.y);
+                if (Math.abs(dp - rp.radius) < 28) {
+                    state.portal.litTimer = Math.max(state.portal.litTimer, 1.8);
+                }
+
+                // Illuminate Sound-Hunters when pinged
+                for (const h of state.hunters) {
+                    const dh = Math.hypot(h.x - rp.x, h.y - rp.y);
+                    if (Math.abs(dh - rp.radius) < 24) {
+                        h.litTimer = Math.max(h.litTimer, 1.4);
+                    }
+                }
+
+                if (rp.radius >= rp.maxRadius) {
+                    state.ripples.splice(i, 1);
+                }
+            }
+
+            // Decay illumination timers
+            for (const w of state.walls) w.litTimer = Math.max(0, w.litTimer - dt);
+            for (const k of state.keys) k.litTimer = Math.max(0, k.litTimer - dt);
+            state.portal.litTimer = Math.max(0, state.portal.litTimer - dt);
+
+            // 4. Key Collection & Portal Unlock Check
+            for (const k of state.keys) {
+                if (!k.collected && Math.hypot(k.x - state.player.x, k.y - state.player.y) < state.player.radius + 14) {
+                    k.collected = true;
+                    state.score += 150 * state.sector;
+                    state.totalKeysCollected++;
+                    audio.playKeyPickup();
+                    emitSoundWave(k.x, k.y, 190, 0.7, false);
+
+                    const remaining = state.keys.filter(item => !item.collected).length;
+                    if (remaining === 0) {
+                        state.portal.unlocked = true;
+                        state.portal.litTimer = 3.0;
+                        audio.playPortalUnlock();
+                        showToast('All Acoustic Keys found! Escape Portal UNLOCKED!');
+                    } else {
+                        showToast(`Acoustic Key acquired! (${remaining} remaining)`);
+                    }
+                    updateHUD();
+                }
+            }
+
+            // Portal Escape -> Next Sector
+            if (state.portal.unlocked && Math.hypot(state.portal.x - state.player.x, state.portal.y - state.player.y) < state.portal.radius + state.player.radius) {
+                state.score += 300 * state.sector;
+                state.sector += 1;
+                if (state.sector % 2 === 1) state.flaresRemaining += 1;
+                audio.playPortalUnlock();
+                showToast(`SECTOR ${String(state.sector).padStart(2, '0')} ENTERED`);
+                buildSector(state.sector);
+                return;
+            }
+
+            // 5. Sound-Hunter AI & Proximity Heartbeat
+            let nearestHunterDist = Infinity;
+            for (const h of state.hunters) {
+                h.litTimer = Math.max(0, h.litTimer - dt);
+                const distToPlayer = Math.hypot(state.player.x - h.x, state.player.y - h.y);
+                nearestHunterDist = Math.min(nearestHunterDist, distToPlayer);
+
+                // Direct line-of-hearing if player gets super close without cloak
+                if (distToPlayer < 68 && state.player.cloakTimer <= 0) {
+                    h.state = 'ALERT';
+                    h.targetX = state.player.x;
+                    h.targetY = state.player.y;
+                    h.alertTimer = 3.0;
+                }
+
+                let moveSpeed = 68 + state.sector * 4;
+                if (h.state === 'ALERT') {
+                    moveSpeed = 142 + state.sector * 6;
+                    h.alertTimer -= dt;
+                    const dx = h.targetX - h.x;
+                    const dy = h.targetY - h.y;
+                    const d = Math.hypot(dx, dy);
+
+                    if (d > 10 && h.alertTimer > 0) {
+                        const stepX = (dx / d) * moveSpeed * dt;
+                        const stepY = (dy / d) * moveSpeed * dt;
+                        moveWithWallSliding({ x: h.x, y: h.y, radius: 12 }, stepX, stepY);
+                        // Update hunter pos safely
+                        const prevX = h.x, prevY = h.y;
+                        h.x += stepX;
+                        for (const w of state.walls) {
+                            if (circleRectIntersect(h.x, h.y, 12, w.x, w.y, w.w, w.h)) { h.x = prevX; break; }
+                        }
+                        h.y += stepY;
+                        for (const w of state.walls) {
+                            if (circleRectIntersect(h.x, h.y, 12, w.x, w.y, w.w, w.h)) { h.y = prevY; break; }
+                        }
+                    } else {
+                        h.state = 'PATROL';
+                        h.patrolAngle = Math.random() * Math.PI * 2;
+                    }
+
+                    // Hunter emits red danger footstep pulse occasionally
+                    if (Math.random() < dt * 2.2) {
+                        state.ripples.push({
+                            x: h.x,
+                            y: h.y,
+                            radius: 5,
+                            maxRadius: 72,
+                            speed: 160,
+                            alpha: 0.75,
+                            colorRgb: '255, 42, 95',
+                            isDanger: true
+                        });
+                    }
+                } else {
+                    // Slow blind patrol
+                    const stepX = Math.cos(h.patrolAngle) * moveSpeed * dt;
+                    const stepY = Math.sin(h.patrolAngle) * moveSpeed * dt;
+                    let blocked = false;
+                    for (const w of state.walls) {
+                        if (circleRectIntersect(h.x + stepX, h.y + stepY, 13, w.x, w.y, w.w, w.h)) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                    if (blocked || Math.random() < dt * 0.4) {
+                        h.patrolAngle += Math.PI * (0.5 + Math.random());
+                    } else {
+                        h.x += stepX;
+                        h.y += stepY;
+                    }
+                }
+
+                // Catch Player check
+                if (state.player.cloakTimer <= 0 && distToPlayer < state.player.radius + 11) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+
+            // Heartbeat tension audio when Sound-Hunter is nearby
+            if (nearestHunterDist < 220) {
+                const dangerRatio = 1 - nearestHunterDist / 220;
+                const beatInterval = Math.max(0.32, 0.85 - dangerRatio * 0.5);
+                state.heartbeatAccum += dt;
+                if (state.heartbeatAccum >= beatInterval) {
+                    state.heartbeatAccum = 0;
+                    audio.playHeartbeat(dangerRatio);
+                }
+            }
+
+            updateHUD();
+        }
+
+        // ------------------------------------------------------------------------
+        // 9. PITCH-BLACK SONAR RENDERER
+        // ------------------------------------------------------------------------
+        function render() {
+            const spec = SPECTRUMS[saveData.spectrum];
+
+            // 1. Absolute Void Darkness
+            ctx.fillStyle = '#020408';
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            ctx.save();
+            if (state.screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+            }
+
+            // 2. Expanding Acoustic Sound Waves
+            for (const rp of state.ripples) {
+                ctx.beginPath();
+                ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(${rp.colorRgb}, ${rp.alpha * 0.85})`;
+                ctx.lineWidth = rp.isDanger ? 2 : 2.5;
+                ctx.stroke();
+            }
+
+            // 3. Illuminated Labyrinth Walls (Only visible when touched by sound waves!)
+            for (const w of state.walls) {
+                if (w.litTimer <= 0.01) continue;
+                const alpha = Math.min(1, w.litTimer / 1.1);
+                ctx.fillStyle = `rgba(${spec.rgb}, ${alpha * 0.14})`;
+                ctx.strokeStyle = `rgba(${spec.rgb}, ${alpha * 0.9})`;
+                ctx.lineWidth = 2;
+                ctx.fillRect(w.x, w.y, w.w, w.h);
+                ctx.strokeRect(w.x, w.y, w.w, w.h);
+            }
+
+            // 4. Acoustic Keys (Glowing Diamonds when illuminated)
+            for (const k of state.keys) {
+                if (k.collected) continue;
+                // Keys always emit a tiny ambient shimmer so players aren't soft-locked
+                const alpha = Math.max(0.14, Math.min(1, k.litTimer));
+                ctx.save();
+                ctx.translate(k.x, k.y);
+                ctx.rotate(Math.PI / 4);
+                ctx.fillStyle = `rgba(255, 209, 102, ${alpha * 0.35})`;
+                ctx.strokeStyle = `rgba(255, 209, 102, ${alpha})`;
+                ctx.lineWidth = 2.2;
+                ctx.fillRect(-7, -7, 14, 14);
+                ctx.strokeRect(-7, -7, 14, 14);
+                ctx.restore();
+            }
+
+            // 5. Sector Escape Portal
+            const portalAlpha = state.portal.unlocked
+                ? Math.max(0.55, Math.min(1, state.portal.litTimer))
+                : Math.max(0.12, Math.min(0.85, state.portal.litTimer));
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(state.portal.x, state.portal.y, state.portal.radius, 0, Math.PI * 2);
+            ctx.strokeStyle = state.portal.unlocked
+                ? `rgba(${spec.rgb}, ${portalAlpha})`
+                : `rgba(148, 163, 184, ${portalAlpha})`;
+            ctx.lineWidth = state.portal.unlocked ? 3.5 : 2;
+            ctx.setLineDash(state.portal.unlocked ? [] : [5, 5]);
+            ctx.stroke();
+
+            if (state.portal.unlocked) {
+                ctx.fillStyle = `rgba(${spec.rgb}, 0.18)`;
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 6. Active Acoustic Decoy Flares
+            for (const fl of state.flares) {
+                ctx.beginPath();
+                ctx.arc(fl.x, fl.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffb703';
+                ctx.fill();
+            }
+
+            // 7. Blind Sound-Hunters (Visible when pinged by sonar or close)
+            for (const h of state.hunters) {
+                const dist = Math.hypot(h.x - state.player.x, h.y - state.player.y);
+                const proxAlpha = dist < 85 ? (1 - dist / 85) * 0.8 : 0;
+                const alpha = Math.max(proxAlpha, Math.min(1, h.litTimer));
+                if (alpha <= 0.02) continue;
+
+                ctx.save();
+                ctx.translate(h.x, h.y);
+                ctx.beginPath();
+                // Jagged predator triangle
+                for (let i = 0; i < 3; i++) {
+                    const a = h.patrolAngle + (i * Math.PI * 2) / 3;
+                    const px = Math.cos(a) * 14;
+                    const py = Math.sin(a) * 14;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fillStyle = `rgba(255, 42, 95, ${alpha * 0.45})`;
+                ctx.strokeStyle = `rgba(255, 42, 95, ${alpha})`;
+                ctx.lineWidth = 2.4;
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 8. Blind Runner (Player)
+            if (state.status === 'PLAYING' || state.status === 'PAUSED') {
+                ctx.save();
+                const isCloaked = state.player.cloakTimer > 0;
+                ctx.beginPath();
+                ctx.arc(state.player.x, state.player.y, state.player.radius, 0, Math.PI * 2);
+                ctx.fillStyle = isCloaked ? 'rgba(255, 255, 255, 0.35)' : spec.primary;
+                ctx.shadowColor = spec.primary;
+                ctx.shadowBlur = 16;
+                ctx.fill();
+
+                // Inner core dot
+                ctx.beginPath();
+                ctx.arc(state.player.x, state.player.y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#020408';
+                ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        // ------------------------------------------------------------------------
+        // 10. HUD, TOASTS & GAME LIFECYCLE
+        // ------------------------------------------------------------------------
+        const elToast = document.getElementById('toast-msg');
+        let toastTimeout = null;
+
+        function showToast(msg) {
+            elToast.textContent = msg;
+            elToast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => elToast.classList.remove('show'), 2600);
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-sector').textContent = String(state.sector).padStart(2, '0');
+            const collected = state.keys.filter(k => k.collected).length;
+            document.getElementById('hud-keys').textContent = `${collected} / ${state.keys.length}`;
+            document.getElementById('hud-score').textContent = state.score;
+
+            document.getElementById('flare-label').textContent = `FLARE (${state.flaresRemaining})`;
+            const pulseLabel = document.getElementById('pulse-label');
+            if (state.pulseCooldown > 0) {
+                pulseLabel.textContent = `RECHARGE ${state.pulseCooldown.toFixed(1)}s`;
+            } else {
+                pulseLabel.textContent = 'SONAR PULSE';
+            }
+        }
+
+        function startNewGame() {
+            audio.init();
+            state.status = 'PLAYING';
+            state.sector = 1;
+            state.score = 0;
+            state.totalKeysCollected = 0;
+            state.flaresRemaining = 2;
+            state.pulseCooldown = 0;
+            state.revivedThisRun = false;
+
+            document.getElementById('menu-overlay').classList.add('hidden');
+            document.getElementById('pause-overlay').classList.add('hidden');
+            document.getElementById('gameover-overlay').classList.add('hidden');
+            document.getElementById('hud-bottom').classList.remove('hidden');
+            document.getElementById('btn-pause').classList.remove('hidden');
+
+            buildSector(1);
+            showToast('Find all golden Keys to unlock the Escape Portal!');
+        }
+
+        function triggerGameOver() {
+            state.status = 'GAMEOVER';
+            state.screenShake = 18;
+            audio.playHunterScreech(0);
+
+            document.getElementById('hud-bottom').classList.add('hidden');
+            document.getElementById('btn-pause').classList.add('hidden');
+
+            if (state.score > saveData.bestScore) saveData.bestScore = state.score;
+            if (state.sector > saveData.bestSector) saveData.bestSector = state.sector;
+            persistSave();
+            syncMenuStats();
+
+            document.getElementById('go-score').textContent = state.score;
+            document.getElementById('go-best').textContent = saveData.bestScore;
+            document.getElementById('go-sector').textContent = String(state.sector).padStart(2, '0');
+            document.getElementById('go-keys').textContent = state.totalKeysCollected;
+
+            const btnRevive = document.getElementById('btn-reward-revive');
+            btnRevive.disabled = state.revivedThisRun;
+            btnRevive.innerHTML = state.revivedThisRun
+                ? '<span>✓</span><span>CLOAK REVIVE USED</span>'
+                : '<span>🎬</span><span>CLOAK REVIVE + 2 FLARES (AD)</span>';
+
+            document.getElementById('gameover-overlay').classList.remove('hidden');
+        }
+
+        function executeCloakRevive() {
+            state.revivedThisRun = true;
+            state.player.cloakTimer = 5.0; // 5 seconds of acoustic invisibility
+            state.flaresRemaining += 2;
+
+            // Push hunters back slightly
+            for (const h of state.hunters) {
+                h.state = 'PATROL';
+                if (Math.hypot(h.x - state.player.x, h.y - state.player.y) < 130) {
+                    h.x = Math.max(40, Math.min(viewW - 40, h.x + 120));
+                }
+            }
+
+            document.getElementById('gameover-overlay').classList.add('hidden');
+            document.getElementById('hud-bottom').classList.remove('hidden');
+            document.getElementById('btn-pause').classList.remove('hidden');
+            state.status = 'PLAYING';
+            emitSoundWave(state.player.x, state.player.y, 260, 0.85, false);
+            updateHUD();
+            showToast('Acoustic Cloak active for 5s! +2 Decoy Flares added.');
+        }
+
+        // Rewarded Ad Hook (Supports AdSense H5 `adBreak` + Built-in Sponsor Progress Fallback)
+        function triggerRewardedAd(title, desc, onReward) {
+            if (typeof window.adBreak === 'function') {
+                window.adBreak({
+                    type: 'reward',
+                    name: 'gamerkie_echolocation_reward',
+                    beforeReward: (showAdFn) => { showAdFn(); },
+                    adDismissed: () => {},
+                    adViewed: () => { onReward(); }
+                });
+                return;
+            }
+
+            const overlay = document.getElementById('reward-overlay');
+            const bar = document.getElementById('reward-bar');
+            const timerTxt = document.getElementById('reward-timer');
+            document.getElementById('reward-title').textContent = title;
+            document.getElementById('reward-desc').textContent = desc;
+
+            overlay.classList.remove('hidden');
+            let elapsed = 0;
+            const duration = 2400;
+            const iv = setInterval(() => {
+                elapsed += 50;
+                bar.style.width = `${Math.min(100, (elapsed / duration) * 100)}%`;
+                timerTxt.textContent = `${Math.max(0, Math.ceil((duration - elapsed) / 1000))}s`;
+                if (elapsed >= duration) {
+                    clearInterval(iv);
+                    overlay.classList.add('hidden');
+                    onReward();
+                }
+            }, 50);
+        }
+
+        // ------------------------------------------------------------------------
+        // 11. UI & BUTTON BINDINGS
+        // ------------------------------------------------------------------------
+        function syncMenuStats() {
+            document.getElementById('menu-best-score').textContent = saveData.bestScore;
+            document.getElementById('menu-best-sector').textContent = String(saveData.bestSector).padStart(2, '0');
+
+            if (saveData.goldUnlocked) {
+                document.getElementById('btn-sonar-gold').textContent = 'Solar Gold';
+            }
+
+            document.querySelectorAll('#spectrum-selector .sonar-pill').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.sonar === saveData.spectrum);
+            });
+
+            document.getElementById('icon-snd-on').classList.toggle('hidden', saveData.muted);
+            document.getElementById('icon-snd-off').classList.toggle('hidden', !saveData.muted);
+        }
+        syncMenuStats();
+
+        document.querySelectorAll('#spectrum-selector .sonar-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const chosen = btn.dataset.sonar;
+                if (chosen === 'gold' && !saveData.goldUnlocked) {
+                    triggerRewardedAd(
+                        'UNLOCK SOLAR GOLD SONAR',
+                        'GamerKie Sponsor Gift: Unlocking Solar Gold wave spectrum...',
+                        () => {
+                            saveData.goldUnlocked = true;
+                            saveData.spectrum = 'gold';
+                            document.documentElement.setAttribute('data-sonar', 'gold');
+                            persistSave();
+                            syncMenuStats();
+                            audio.playKeyPickup();
+                        }
+                    );
+                    return;
+                }
+                saveData.spectrum = chosen;
+                document.documentElement.setAttribute('data-sonar', chosen);
+                persistSave();
+                syncMenuStats();
+            });
+        });
+
+        document.getElementById('btn-start').addEventListener('click', startNewGame);
+        document.getElementById('btn-retry').addEventListener('click', startNewGame);
+        document.getElementById('btn-restart-pause').addEventListener('click', startNewGame);
+
+        document.getElementById('btn-go-menu').addEventListener('click', () => {
+            state.status = 'MENU';
+            document.getElementById('gameover-overlay').classList.add('hidden');
+            document.getElementById('menu-overlay').classList.remove('hidden');
+            syncMenuStats();
+        });
+
+        document.getElementById('btn-menu-pause').addEventListener('click', () => {
+            state.status = 'MENU';
+            document.getElementById('pause-overlay').classList.add('hidden');
+            document.getElementById('hud-bottom').classList.add('hidden');
+            document.getElementById('btn-pause').classList.add('hidden');
+            document.getElementById('menu-overlay').classList.remove('hidden');
+            syncMenuStats();
+        });
+
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            if (state.status !== 'PLAYING') return;
+            state.status = 'PAUSED';
+            document.getElementById('pause-overlay').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-resume').addEventListener('click', () => {
+            if (state.status !== 'PAUSED') return;
+            state.status = 'PLAYING';
+            document.getElementById('pause-overlay').classList.add('hidden');
+        });
+
+        document.getElementById('btn-reward-revive').addEventListener('click', () => {
+            if (state.revivedThisRun) return;
+            triggerRewardedAd(
+                'ACOUSTIC CLOAK REVIVE',
+                'GamerKie Sponsor Gift: Deploying 5s Acoustic Cloak + 2 Flares...',
+                executeCloakRevive
+            );
+        });
+
+        document.getElementById('btn-mute').addEventListener('click', () => {
+            audio.setMuted(!audio.muted);
+            syncMenuStats();
+        });
+
+        document.getElementById('btn-fullscreen').addEventListener('click', () => {
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            } catch (e) {}
+        });
+
+        // ------------------------------------------------------------------------
+        // 12. MAIN 60 FPS ANIMATION LOOP (WITH AMBIENT MENU SONAR PULSE)
+        // ------------------------------------------------------------------------
+        let lastTime = performance.now();
+        let menuPulseTimer = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            if (state.status === 'PLAYING') {
+                updateSimulation(dt);
+            } else if (state.status === 'MENU') {
+                // Decorative ambient sonar waves on Title Screen
+                menuPulseTimer -= dt;
+                if (menuPulseTimer <= 0) {
+                    menuPulseTimer = 2.2;
+                    emitSoundWave(viewW * 0.5, viewH * 0.5, Math.min(viewW, viewH) * 0.45, 0.7, false);
+                }
+                for (let i = state.ripples.length - 1; i >= 0; i--) {
+                    const rp = state.ripples[i];
+                    rp.radius += rp.speed * 0.65 * dt;
+                    rp.alpha = Math.max(0, 1 - rp.radius / rp.maxRadius);
+                    if (rp.radius >= rp.maxRadius) state.ripples.splice(i, 1);
+                }
+            }
+
+            render();
+        }
+
+        window.addEventListener('load', () => {
+            lastTime = performance.now();
+            requestAnimationFrame(animate);
+        });
+
+    })();
+    </script>
+</body>
+</html>
